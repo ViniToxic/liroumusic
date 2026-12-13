@@ -1,0 +1,1536 @@
+<!DOCTYPE html>
+<html lang="pt-BR" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>LirouMusic — Pearlescent Audio & Video HUD</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Inter & Plus Jakarta Sans -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
+    <!-- Phosphor Icons -->
+    <script src="https://unpkg.com/@phosphor-icons/web"></script>
+
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                        display: ['Plus Jakarta Sans', 'sans-serif'],
+                    },
+                    colors: {
+                        void: '#060609',
+                        obsidian: '#0b0b10',
+                        surface: '#12121a',
+                        pearl: {
+                            100: '#f5ebff',
+                            200: '#e5ccff',
+                            300: '#d0a3ff',
+                            400: '#b366ff',
+                            500: '#9333ea',
+                            600: '#7e22ce',
+                            900: '#2e1065',
+                        }
+                    },
+                    animation: {
+                        'pulse-slow': 'pulse 4s cubic-bezier(0.4, 0, 0.6, 1) infinite',
+                        'spin-slow': 'spin 18s linear infinite',
+                        'shimmer': 'shimmer 3s linear infinite',
+                    },
+                    keyframes: {
+                        shimmer: {
+                            '0%': { backgroundPosition: '200% center' },
+                            '100%': { backgroundPosition: '-200% center' },
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        /* Estilos Customizados para Estética Preto & Roxo Perolado */
+        :root {
+            --pearl-gradient: linear-gradient(135deg, #f3e8ff 0%, #c084fc 35%, #7e22ce 70%, #e879f9 100%);
+            --pearl-glow: 0 0 25px rgba(168, 85, 247, 0.35);
+            --pearl-glow-strong: 0 0 35px rgba(192, 132, 252, 0.55);
+        }
+
+        body {
+            background-color: #060609;
+            color: #f4f4f6;
+            overflow-x: hidden;
+            user-select: none;
+        }
+
+        /* Fundo com reflexos perolados sutis */
+        .pearlescent-bg {
+            background: 
+                radial-gradient(circle at 12% 15%, rgba(147, 51, 234, 0.14) 0%, transparent 42%),
+                radial-gradient(circle at 88% 20%, rgba(216, 180, 254, 0.08) 0%, transparent 38%),
+                radial-gradient(circle at 50% 85%, rgba(126, 34, 206, 0.12) 0%, transparent 50%),
+                #060609;
+        }
+
+        /* Texto Perolado Metálico */
+        .text-pearlescent {
+            background: linear-gradient(120deg, #ffffff 0%, #e9d5ff 30%, #c084fc 60%, #f5d0fe 85%, #ffffff 100%);
+            background-size: 200% auto;
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            animation: shimmer 6s linear infinite;
+        }
+
+        /* Botão Principal Perolado */
+        .btn-pearl {
+            background: linear-gradient(135deg, #d8b4fe 0%, #9333ea 50%, #6b21a8 100%);
+            box-shadow: 0 4px 20px rgba(147, 51, 234, 0.4), inset 0 1px 1px rgba(255, 255, 255, 0.45);
+            transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+        .btn-pearl:hover {
+            transform: translateY(-1px) scale(1.02);
+            box-shadow: 0 6px 28px rgba(192, 132, 252, 0.65), inset 0 1px 2px rgba(255, 255, 255, 0.7);
+        }
+        .btn-pearl:active {
+            transform: scale(0.97);
+        }
+
+        /* Painéis Glassmorphism Escuros */
+        .hud-panel {
+            background: rgba(14, 14, 20, 0.72);
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+            border: 1px solid rgba(216, 180, 254, 0.12);
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.65), inset 0 1px 0 rgba(255, 255, 255, 0.06);
+        }
+
+        .hud-card {
+            background: linear-gradient(165deg, rgba(24, 24, 34, 0.65) 0%, rgba(11, 11, 16, 0.85) 100%);
+            border: 1px solid rgba(192, 132, 252, 0.1);
+            transition: all 0.22s ease;
+        }
+        .hud-card:hover {
+            border-color: rgba(216, 180, 254, 0.35);
+            background: linear-gradient(165deg, rgba(34, 30, 48, 0.8) 0%, rgba(15, 14, 22, 0.92) 100%);
+            box-shadow: 0 6px 24px rgba(147, 51, 234, 0.15);
+        }
+        .hud-card.active-track {
+            border-color: rgba(216, 180, 254, 0.55);
+            background: linear-gradient(135deg, rgba(147, 51, 234, 0.18) 0%, rgba(18, 18, 28, 0.95) 100%);
+            box-shadow: 0 0 25px rgba(147, 51, 234, 0.2), inset 0 0 12px rgba(216, 180, 254, 0.08);
+        }
+
+        /* Scrollbar personalizada */
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: rgba(10, 10, 14, 0.5);
+        }
+        ::-webkit-scrollbar-thumb {
+            background: rgba(168, 85, 247, 0.35);
+            border-radius: 9999px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: rgba(216, 180, 254, 0.6);
+        }
+
+        /* Barras de Equalizador Animadas */
+        @keyframes eqWave1 { 0%, 100% { height: 22%; } 50% { height: 95%; } }
+        @keyframes eqWave2 { 0%, 100% { height: 75%; } 50% { height: 25%; } }
+        @keyframes eqWave3 { 0%, 100% { height: 40%; } 50% { height: 100%; } }
+        @keyframes eqWave4 { 0%, 100% { height: 85%; } 50% { height: 30%; } }
+
+        .eq-playing .eq-bar-1 { animation: eqWave1 0.7s ease-in-out infinite; }
+        .eq-playing .eq-bar-2 { animation: eqWave2 0.55s ease-in-out infinite; }
+        .eq-playing .eq-bar-3 { animation: eqWave3 0.8s ease-in-out infinite; }
+        .eq-playing .eq-bar-4 { animation: eqWave4 0.6s ease-in-out infinite; }
+
+        /* Range Sliders Customizados (Progresso e Som) */
+        input[type="range"].pearl-slider {
+            -webkit-appearance: none;
+            appearance: none;
+            background: transparent;
+            cursor: pointer;
+        }
+        input[type="range"].pearl-slider::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            appearance: none;
+            height: 14px;
+            width: 14px;
+            border-radius: 50%;
+            background: #f5ebff;
+            border: 2px solid #a855f7;
+            box-shadow: 0 0 12px rgba(216, 180, 254, 0.9);
+            transition: transform 0.15s ease, box-shadow 0.15s ease;
+        }
+        input[type="range"].pearl-slider:hover::-webkit-slider-thumb {
+            transform: scale(1.25);
+            box-shadow: 0 0 18px rgba(243, 232, 255, 1);
+        }
+
+        /* Animação do Menu de Contexto */
+        @keyframes popIn {
+            0% { opacity: 0; transform: scale(0.92) translateY(-4px); }
+            100% { opacity: 1; transform: scale(1) translateY(0); }
+        }
+        .context-menu-anim {
+            animation: popIn 0.16s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+        }
+    </style>
+</head>
+<body class="pearlescent-bg min-h-screen flex flex-col justify-between antialiased selection:bg-purple-500/30 selection:text-purple-200">
+
+    <!-- Notificação Toast Flutuante -->
+    <div id="toast-container" class="fixed top-5 right-5 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+    <!-- HEADER SUPERIOR -->
+    <header class="sticky top-0 z-30 hud-panel border-b border-purple-300/10 px-4 sm:px-8 py-3.5">
+        <div class="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-4">
+            <!-- Logo LirouMusic -->
+            <div class="flex items-center gap-3.5">
+                <div class="relative w-10 h-10 rounded-2xl btn-pearl flex items-center justify-center shadow-lg">
+                    <i class="ph-fill ph-waveform text-white text-2xl"></i>
+                    <span class="absolute -top-1 -right-1 w-3 h-3 rounded-full bg-purple-200 border-2 border-void animate-ping"></span>
+                </div>
+                <div>
+                    <h1 class="font-display font-extrabold text-xl sm:text-2xl tracking-tight text-pearlescent">
+                        LirouMusic
+                    </h1>
+                    <p class="text-[11px] text-purple-300/60 tracking-widest uppercase font-medium">
+                        Pearlescent Media Hub
+                    </p>
+                </div>
+            </div>
+
+            <!-- Barra de Busca & Botão Adicionar Link -->
+            <div class="flex items-center gap-3 flex-1 sm:flex-initial justify-end max-w-md w-full sm:w-auto">
+                <div class="relative flex-1 sm:w-64">
+                    <i class="ph ph-magnifying-glass absolute left-3.5 top-1/2 -translate-y-1/2 text-purple-300/50 text-base"></i>
+                    <input 
+                        type="text" 
+                        id="search-input" 
+                        placeholder="Buscar na biblioteca..." 
+                        class="w-full bg-black/50 border border-purple-300/15 focus:border-purple-400/60 rounded-xl pl-10 pr-4 py-2 text-sm text-white placeholder-purple-200/30 outline-none transition-all"
+                    >
+                </div>
+
+                <button 
+                    onclick="openAddModal()" 
+                    class="btn-pearl px-4 py-2 rounded-xl text-sm font-semibold text-white flex items-center gap-2 shrink-0 cursor-pointer"
+                >
+                    <i class="ph-bold ph-plus text-base"></i>
+                    <span class="hidden sm:inline">Adicionar Link</span>
+                    <span class="sm:hidden">Novo</span>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- ÁREA PRINCIPAL (PALCO + BIBLIOTECA) -->
+    <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-8 pt-6 pb-36 grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+        
+        <!-- COLUNA ESQUERDA: PALCO VISUAL (VÍDEO OU CAPA PEROLADA) -->
+        <section class="lg:col-span-5 xl:col-span-5 hud-panel rounded-3xl p-5 sm:p-6 flex flex-col gap-5 lg:sticky lg:top-24">
+            <!-- Cabeçalho do Palco com Toggle Vídeo / Imagem -->
+            <div class="flex items-center justify-between gap-2">
+                <div class="flex items-center gap-2">
+                    <span class="w-2 h-2 rounded-full bg-purple-400 shadow-[0_0_8px_#c084fc]"></span>
+                    <span class="text-xs font-semibold uppercase tracking-wider text-purple-200/80">Reproduzindo Agora</span>
+                </div>
+
+                <!-- Botão Toggle: Rodar Vídeo do Link vs. Apenas Imagem Escolhida -->
+                <div class="bg-black/60 p-1 rounded-xl border border-purple-300/15 flex items-center gap-1" title="Escolha exibir o vídeo do link ou apenas sua imagem personalizada">
+                    <button 
+                        id="mode-image-btn" 
+                        onclick="setDisplayMode('image')"
+                        class="px-3 py-1.5 rounded-lg text-xs font-semibold flex items-center gap-1.5 transition-all cursor-pointer bg-purple-600/40 text-purple-100 border border-purple-400/40 shadow-[0_0_12px_rgba(168,85,247,0.3)]"
+                    >
+                        <i class="ph-fill ph-image"></i>
+                        <span>Capa</span>
+                    </button>
+                    <button 
+                        id="mode-video-btn" 
+                        onclick="setDisplayMode('video')"
+                        class="px-3 py-1.5 rounded-lg text-xs font-semibold flex items-center gap-1.5 transition-all cursor-pointer text-purple-300/60 hover:text-white"
+                    >
+                        <i class="ph-fill ph-video-camera"></i>
+                        <span>Vídeo</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Viewport Central (Container 16:9 / Quadrado Responsivo) -->
+            <div class="relative w-full aspect-video sm:aspect-[16/10] rounded-2xl overflow-hidden bg-black border border-purple-300/20 shadow-[0_12px_40px_rgba(0,0,0,0.85)] group">
+                
+                <!-- Camada 1: Player do YouTube (Fica oculto visualmente quando em Modo Capa, mas continua tocando o áudio!) -->
+                <div id="youtube-stage-wrapper" class="absolute inset-0 w-full h-full transition-opacity duration-500 opacity-0 pointer-events-none z-10">
+                    <div id="yt-player-target" class="w-full h-full"></div>
+                </div>
+
+                <!-- Camada 2: Embed Alternativo (Spotify / SoundCloud / TikTok quando em modo vídeo) -->
+                <div id="external-embed-wrapper" class="hidden absolute inset-0 w-full h-full z-10 bg-obsidian"></div>
+
+                <!-- Camada 3: Visualização de Capa Personalizada + Ondas Peroladas -->
+                <div id="cover-stage-wrapper" class="absolute inset-0 w-full h-full z-20 transition-all duration-500 flex items-center justify-center bg-obsidian">
+                    <!-- Fundo desfocado da capa -->
+                    <img id="stage-bg-blur" src="" alt="" class="absolute inset-0 w-full h-full object-cover opacity-35 blur-2xl scale-110 transition-all duration-700">
+                    
+                    <!-- Moldura da Arte Escolhida -->
+                    <div class="relative z-10 flex flex-col items-center">
+                        <div id="stage-art-frame" class="relative w-36 h-36 sm:w-44 sm:h-44 rounded-2xl overflow-hidden border-2 border-purple-300/35 shadow-[0_0_35px_rgba(147,51,234,0.45)] transition-transform duration-500">
+                            <img id="stage-cover-img" src="" alt="Capa da Música" class="w-full h-full object-cover">
+                            <!-- Brilho perolado sutil sobre a capa -->
+                            <div class="absolute inset-0 bg-gradient-to-tr from-purple-950/30 via-transparent to-purple-200/15 pointer-events-none"></div>
+                        </div>
+                    </div>
+
+                    <!-- Equalizador Visual Inferior na Capa -->
+                    <div id="stage-visualizer" class="absolute bottom-3 left-1/2 -translate-x-1/2 flex items-end gap-1.5 h-6 px-3 py-1 rounded-full bg-black/50 backdrop-blur-md border border-purple-300/15">
+                        <span class="w-1 bg-gradient-to-t from-purple-600 to-purple-200 rounded-full h-1.5 eq-bar-1"></span>
+                        <span class="w-1 bg-gradient-to-t from-purple-600 to-purple-200 rounded-full h-2.5 eq-bar-2"></span>
+                        <span class="w-1 bg-gradient-to-t from-purple-600 to-purple-200 rounded-full h-1.5 eq-bar-3"></span>
+                        <span class="w-1 bg-gradient-to-t from-purple-600 to-purple-200 rounded-full h-3 eq-bar-4"></span>
+                        <span class="w-1 bg-gradient-to-t from-purple-600 to-purple-200 rounded-full h-2 eq-bar-1"></span>
+                    </div>
+                </div>
+
+                <!-- Badge de Status do Vídeo (ex: caso o link não tenha vídeo embutível) -->
+                <div id="video-status-pill" class="hidden absolute top-3 left-3 z-30 px-2.5 py-1 rounded-lg bg-black/75 backdrop-blur-md border border-purple-300/20 text-[11px] text-purple-200 flex items-center gap-1.5">
+                    <i class="ph-fill ph-info text-purple-400"></i>
+                    <span id="video-status-text">Modo Capa Ativo</span>
+                </div>
+            </div>
+
+            <!-- Informações da Faixa Atual -->
+            <div class="flex items-start justify-between gap-3 pt-1">
+                <div class="min-w-0 flex-1">
+                    <div class="flex items-center gap-2 mb-1">
+                        <span id="stage-platform-badge" class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-semibold bg-purple-500/20 text-purple-200 border border-purple-400/25">
+                            <i class="ph-fill ph-youtube-logo"></i> YouTube
+                        </span>
+                        <span id="stage-mode-label" class="text-[11px] text-purple-300/50">• Exibindo Imagem</span>
+                    </div>
+                    <h2 id="stage-title" class="font-display font-bold text-lg sm:text-xl text-white truncate">
+                        Selecione uma música
+                    </h2>
+                    <a id="stage-original-link" href="#" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1 text-xs text-purple-300/60 hover:text-purple-200 transition-colors mt-1 truncate max-w-full">
+                        <i class="ph ph-arrow-square-out"></i>
+                        <span class="truncate">Abrir link original</span>
+                    </a>
+                </div>
+
+                <!-- Atalho rápido para editar foto/nome da música atual -->
+                <button 
+                    onclick="openContextMenuForCurrent(event)" 
+                    title="Opções desta música"
+                    class="p-2.5 rounded-xl bg-white/5 hover:bg-purple-500/20 border border-purple-300/15 text-purple-200 transition-all cursor-pointer shrink-0"
+                >
+                    <i class="ph-bold ph-dots-three-vertical text-lg"></i>
+                </button>
+            </div>
+        </section>
+
+        <!-- COLUNA DIREITA: BIBLIOTECA DE MÚSICAS -->
+        <section class="lg:col-span-7 xl:col-span-7 hud-panel rounded-3xl p-5 sm:p-6 flex flex-col gap-4">
+            <div class="flex flex-wrap items-center justify-between gap-3 pb-2 border-b border-purple-300/10">
+                <div>
+                    <h3 class="font-display font-bold text-lg text-white flex items-center gap-2">
+                        <i class="ph-fill ph-playlist text-purple-400"></i>
+                        Sua Biblioteca
+                        <span id="library-count" class="text-xs font-semibold px-2.5 py-0.5 rounded-full bg-purple-500/20 text-purple-200 border border-purple-400/20">0</span>
+                    </h3>
+                    <p class="text-xs text-purple-200/50 mt-0.5">
+                        Dica: Clique com o <strong class="text-purple-300">botão direito</strong> em qualquer música para editar o nome ou trocar a foto.
+                    </p>
+                </div>
+
+                <!-- Filtros por Plataforma -->
+                <div class="flex items-center gap-1.5 overflow-x-auto pb-1 sm:pb-0" id="platform-filters">
+                    <button onclick="filterPlatform('all')" data-filter="all" class="filter-chip active px-3 py-1 rounded-lg text-xs font-medium bg-purple-500/30 text-white border border-purple-400/40 cursor-pointer transition-all">Todos</button>
+                    <button onclick="filterPlatform('youtube')" data-filter="youtube" class="filter-chip px-3 py-1 rounded-lg text-xs font-medium bg-white/5 text-purple-200/70 hover:text-white border border-transparent cursor-pointer transition-all">YouTube</button>
+                    <button onclick="filterPlatform('spotify')" data-filter="spotify" class="filter-chip px-3 py-1 rounded-lg text-xs font-medium bg-white/5 text-purple-200/70 hover:text-white border border-transparent cursor-pointer transition-all">Spotify</button>
+                    <button onclick="filterPlatform('soundcloud')" data-filter="soundcloud" class="filter-chip px-3 py-1 rounded-lg text-xs font-medium bg-white/5 text-purple-200/70 hover:text-white border border-transparent cursor-pointer transition-all">SoundCloud</button>
+                    <button onclick="filterPlatform('tiktok')" data-filter="tiktok" class="filter-chip px-3 py-1 rounded-lg text-xs font-medium bg-white/5 text-purple-200/70 hover:text-white border border-transparent cursor-pointer transition-all">TikTok</button>
+                </div>
+            </div>
+
+            <!-- Lista de Músicas Salvas -->
+            <div id="library-list" class="flex flex-col gap-2.5 max-h-[540px] overflow-y-auto pr-1">
+                <!-- Cards renderizados via JS -->
+            </div>
+
+            <!-- Estado Vazio -->
+            <div id="empty-library" class="hidden py-14 text-center flex flex-col items-center justify-center gap-3">
+                <div class="w-16 h-16 rounded-2xl bg-purple-500/10 border border-purple-400/20 flex items-center justify-center text-purple-300 text-3xl">
+                    <i class="ph ph-music-notes-plus"></i>
+                </div>
+                <p class="text-sm font-medium text-purple-100">Nenhuma música encontrada</p>
+                <p class="text-xs text-purple-300/50 max-w-xs">Adicione links do YouTube, Spotify, SoundCloud ou TikTok para montar sua coleção.</p>
+                <button onclick="openAddModal()" class="mt-2 btn-pearl px-4 py-2 rounded-xl text-xs font-semibold text-white cursor-pointer">
+                    + Adicionar Primeira Música
+                </button>
+            </div>
+        </section>
+    </main>
+
+    <!-- HUD INFERIOR FIXO (PLAYER BAR) -->
+    <footer class="fixed bottom-0 inset-x-0 z-40 hud-panel border-t border-purple-300/20 px-4 sm:px-8 py-3 shadow-[0_-10px_40px_rgba(0,0,0,0.85)]">
+        <div class="max-w-7xl mx-auto grid grid-cols-1 md:grid-cols-12 items-center gap-3 md:gap-4">
+            
+            <!-- ESQUERDA: Miniatura & Nome -->
+            <div class="hidden md:flex md:col-span-3 items-center gap-3 min-w-0">
+                <div class="relative w-12 h-12 rounded-xl overflow-hidden border border-purple-300/25 shrink-0 shadow-md">
+                    <img id="hud-thumb" src="" alt="Capa" class="w-full h-full object-cover">
+                </div>
+                <div class="min-w-0 flex-1">
+                    <p id="hud-title" class="text-sm font-semibold text-white truncate">LirouMusic</p>
+                    <p id="hud-platform" class="text-[11px] text-purple-300/60 truncate">Pronto para tocar</p>
+                </div>
+            </div>
+
+            <!-- CENTRO: Controles de Ordem/Aleatório, Play/Pause, Avançar/Voltar & Barra de Tempo -->
+            <div class="md:col-span-6 flex flex-col items-center gap-1.5 w-full">
+                <!-- Botões de Controle -->
+                <div class="flex items-center justify-center gap-4 sm:gap-6">
+                    <!-- Botão Modo Ordem / Aleatório -->
+                    <button 
+                        id="play-order-btn" 
+                        onclick="togglePlayOrder()" 
+                        title="Alternar entre Ordem Sequencial e Aleatório"
+                        class="flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-semibold bg-white/5 hover:bg-purple-500/20 text-purple-200 border border-purple-300/15 transition-all cursor-pointer"
+                    >
+                        <i id="play-order-icon" class="ph-bold ph-repeat text-base text-purple-300"></i>
+                        <span id="play-order-label" class="hidden sm:inline">Na Ordem</span>
+                    </button>
+
+                    <!-- Voltar Música -->
+                    <button 
+                        onclick="prevTrack()" 
+                        title="Música Anterior"
+                        class="p-2 rounded-full text-purple-200/80 hover:text-white hover:bg-white/10 transition-all cursor-pointer"
+                    >
+                        <i class="ph-fill ph-skip-back text-xl"></i>
+                    </button>
+
+                    <!-- Play / Pause Principal -->
+                    <button 
+                        id="play-pause-btn" 
+                        onclick="togglePlay()" 
+                        title="Tocar / Pausar"
+                        class="w-11 h-11 rounded-full btn-pearl flex items-center justify-center text-white shadow-lg cursor-pointer"
+                    >
+                        <i id="play-pause-icon" class="ph-fill ph-play text-xl ml-0.5"></i>
+                    </button>
+
+                    <!-- Avançar Música -->
+                    <button 
+                        onclick="nextTrack()" 
+                        title="Próxima Música"
+                        class="p-2 rounded-full text-purple-200/80 hover:text-white hover:bg-white/10 transition-all cursor-pointer"
+                    >
+                        <i class="ph-fill ph-skip-forward text-xl"></i>
+                    </button>
+
+                    <!-- Atalho Mobile para Vídeo/Capa -->
+                    <button 
+                        onclick="toggleDisplayMode()" 
+                        title="Alternar Vídeo / Imagem"
+                        class="md:hidden flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-semibold bg-white/5 text-purple-200 border border-purple-300/15 cursor-pointer"
+                    >
+                        <i id="mobile-mode-icon" class="ph-fill ph-image text-base"></i>
+                    </button>
+                </div>
+
+                <!-- Barra de Progresso (Voltar ou Avançar na Música) -->
+                <div class="w-full flex items-center gap-3">
+                    <span id="current-time" class="text-[11px] font-mono text-purple-200/70 w-10 text-right">00:00</span>
+                    <div class="relative flex-1 h-4 flex items-center group">
+                        <div class="w-full h-1.5 bg-white/10 rounded-full overflow-hidden">
+                            <div id="progress-fill" class="h-full bg-gradient-to-r from-purple-500 via-purple-300 to-fuchsia-300 rounded-full w-0 shadow-[0_0_10px_#c084fc] transition-all duration-100"></div>
+                        </div>
+                        <input 
+                            type="range" 
+                            id="seek-slider" 
+                            min="0" 
+                            max="100" 
+                            value="0" 
+                            step="0.1"
+                            class="pearl-slider absolute inset-0 w-full h-full opacity-0 group-hover:opacity-100 transition-opacity"
+                        >
+                    </div>
+                    <span id="total-duration" class="text-[11px] font-mono text-purple-200/70 w-10">00:00</span>
+                </div>
+            </div>
+
+            <!-- DIREITA: Barra de Som Dinâmica & Animada com Porcentagem -->
+            <div class="hidden md:flex md:col-span-3 items-center justify-end gap-3">
+                <!-- Ondas de Som Animadas Dinâmicas -->
+                <div id="volume-wave-container" class="flex items-end gap-0.5 h-4 w-5 justify-center">
+                    <span id="vol-bar-1" class="w-0.5 bg-purple-300 rounded-full transition-all duration-150 h-2"></span>
+                    <span id="vol-bar-2" class="w-0.5 bg-purple-200 rounded-full transition-all duration-150 h-3.5"></span>
+                    <span id="vol-bar-3" class="w-0.5 bg-fuchsia-300 rounded-full transition-all duration-150 h-2.5"></span>
+                </div>
+
+                <!-- Botão Mute/Unmute -->
+                <button 
+                    onclick="toggleMute()" 
+                    id="mute-btn"
+                    title="Silenciar / Ativar Som"
+                    class="text-purple-200 hover:text-white transition-colors cursor-pointer"
+                >
+                    <i id="volume-icon" class="ph-fill ph-speaker-high text-xl"></i>
+                </button>
+
+                <!-- Slider Dinâmico de Volume -->
+                <div class="relative w-28 h-5 flex items-center group">
+                    <div class="w-full h-2 bg-white/10 rounded-full overflow-hidden p-[1px] border border-purple-300/15">
+                        <div id="volume-fill" class="h-full bg-gradient-to-r from-purple-600 via-purple-400 to-purple-200 rounded-full transition-all duration-75 shadow-[0_0_12px_rgba(192,132,252,0.8)]" style="width: 80%;"></div>
+                    </div>
+                    <input 
+                        type="range" 
+                        id="volume-slider" 
+                        min="0" 
+                        max="100" 
+                        value="80" 
+                        class="pearl-slider absolute inset-0 w-full h-full"
+                    >
+                </div>
+
+                <!-- Indicador de Porcentagem Animado -->
+                <div class="min-w-[46px] text-right">
+                    <span id="volume-percent" class="text-xs font-mono font-bold px-2 py-0.5 rounded-md bg-purple-500/20 text-purple-100 border border-purple-300/25 shadow-[0_0_10px_rgba(168,85,247,0.2)]">
+                        80%
+                    </span>
+                </div>
+            </div>
+
+        </div>
+    </footer>
+
+    <!-- MENU DE CONTEXTO (CLIQUE COM BOTÃO DIREITO NA MÚSICA) -->
+    <div id="context-menu" class="hidden fixed z-50 w-56 hud-panel rounded-2xl p-1.5 border border-purple-300/30 shadow-[0_12px_40px_rgba(0,0,0,0.9)] context-menu-anim">
+        <div class="px-3 py-1.5 border-b border-purple-300/10 mb-1">
+            <p id="ctx-track-name" class="text-xs font-semibold text-purple-200 truncate">Nome da Música</p>
+        </div>
+        <button onclick="triggerEditName()" class="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-medium text-white hover:bg-purple-500/25 transition-colors cursor-pointer text-left">
+            <i class="ph-bold ph-pencil-simple text-purple-300 text-sm"></i>
+            <span>Editar Nome</span>
+        </button>
+        <button onclick="triggerEditImage()" class="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-medium text-white hover:bg-purple-500/25 transition-colors cursor-pointer text-left">
+            <i class="ph-bold ph-image text-purple-300 text-sm"></i>
+            <span>Colocar / Trocar Foto</span>
+        </button>
+        <div class="my-1 border-t border-purple-300/10"></div>
+        <button onclick="triggerDeleteTrack()" class="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-medium text-rose-300 hover:bg-rose-500/20 transition-colors cursor-pointer text-left">
+            <i class="ph-bold ph-trash text-rose-400 text-sm"></i>
+            <span>Excluir da Biblioteca</span>
+        </button>
+    </div>
+
+    <!-- MODAL: ADICIONAR NOVA MÚSICA / LINK -->
+    <div id="add-modal" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-md flex items-center justify-center p-4">
+        <div class="hud-panel w-full max-w-md rounded-3xl p-6 border border-purple-300/25 shadow-2xl context-menu-anim">
+            <div class="flex items-center justify-between mb-5">
+                <h3 class="font-display font-bold text-lg text-pearlescent flex items-center gap-2">
+                    <i class="ph-fill ph-plus-circle text-purple-400"></i>
+                    Salvar Nova Música
+                </h3>
+                <button onclick="closeAddModal()" class="p-1.5 rounded-xl hover:bg-white/10 text-purple-200/70 hover:text-white cursor-pointer">
+                    <i class="ph-bold ph-x text-lg"></i>
+                </button>
+            </div>
+
+            <form id="add-track-form" onsubmit="handleAddTrack(event)" class="flex flex-col gap-4">
+                <div>
+                    <label class="block text-xs font-semibold text-purple-200 mb-1.5">Link (YouTube, Spotify, SoundCloud ou TikTok) *</label>
+                    <input 
+                        type="url" 
+                        id="input-url" 
+                        required
+                        placeholder="https://www.youtube.com/watch?v=..." 
+                        class="w-full bg-black/60 border border-purple-300/20 focus:border-purple-400 rounded-xl px-3.5 py-2.5 text-sm text-white placeholder-purple-200/30 outline-none"
+                    >
+                </div>
+
+                <div>
+                    <label class="block text-xs font-semibold text-purple-200 mb-1.5">Nome da Música *</label>
+                    <input 
+                        type="text" 
+                        id="input-title" 
+                        required
+                        placeholder="Ex: Midnight Synthwave" 
+                        class="w-full bg-black/60 border border-purple-300/20 focus:border-purple-400 rounded-xl px-3.5 py-2.5 text-sm text-white placeholder-purple-200/30 outline-none"
+                    >
+                </div>
+
+                <div>
+                    <label class="block text-xs font-semibold text-purple-200 mb-1.5">Foto / Capa Personalizada (Opcional)</label>
+                    <div class="flex flex-col gap-2">
+                        <input 
+                            type="url" 
+                            id="input-cover-url" 
+                            placeholder="Cole a URL de uma imagem..." 
+                            class="w-full bg-black/60 border border-purple-300/20 focus:border-purple-400 rounded-xl px-3.5 py-2 text-xs text-white placeholder-purple-200/30 outline-none"
+                        >
+                        <label class="flex items-center justify-center gap-2 px-3 py-2 rounded-xl bg-purple-500/15 hover:bg-purple-500/25 border border-dashed border-purple-400/40 text-xs font-medium text-purple-200 cursor-pointer transition-all">
+                            <i class="ph-bold ph-upload-simple"></i>
+                            <span id="add-file-label">Ou escolher foto do dispositivo</span>
+                            <input type="file" id="input-cover-file" accept="image/*" class="hidden" onchange="handleFileSelect(this, 'add-file-label')">
+                        </label>
+                    </div>
+                </div>
+
+                <div class="flex items-center justify-end gap-2.5 mt-2">
+                    <button type="button" onclick="closeAddModal()" class="px-4 py-2 rounded-xl text-xs font-semibold text-purple-200 hover:bg-white/10 cursor-pointer">
+                        Cancelar
+                    </button>
+                    <button type="submit" class="btn-pearl px-5 py-2.5 rounded-xl text-xs font-bold text-white cursor-pointer">
+                        Salvar na Biblioteca
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- MODAL: EDITAR NOME OU FOTO (VIA BOTÃO DIREITO) -->
+    <div id="edit-modal" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-md flex items-center justify-center p-4">
+        <div class="hud-panel w-full max-w-md rounded-3xl p-6 border border-purple-300/25 shadow-2xl context-menu-anim">
+            <div class="flex items-center justify-between mb-4">
+                <h3 id="edit-modal-title" class="font-display font-bold text-lg text-pearlescent">Editar Música</h3>
+                <button onclick="closeEditModal()" class="p-1.5 rounded-xl hover:bg-white/10 text-purple-200/70 hover:text-white cursor-pointer">
+                    <i class="ph-bold ph-x text-lg"></i>
+                </button>
+            </div>
+
+            <form id="edit-track-form" onsubmit="handleSaveEdit(event)" class="flex flex-col gap-4">
+                <div id="edit-name-group">
+                    <label class="block text-xs font-semibold text-purple-200 mb-1.5">Novo Nome da Música</label>
+                    <input 
+                        type="text" 
+                        id="edit-title-input" 
+                        class="w-full bg-black/60 border border-purple-300/20 focus:border-purple-400 rounded-xl px-3.5 py-2.5 text-sm text-white outline-none"
+                    >
+                </div>
+
+                <div id="edit-image-group">
+                    <label class="block text-xs font-semibold text-purple-200 mb-1.5">Nova Foto / Capa</label>
+                    <div class="flex items-center gap-3 mb-2.5">
+                        <img id="edit-preview-img" src="" alt="Preview" class="w-16 h-16 rounded-xl object-cover border border-purple-400/30">
+                        <div class="flex-1 flex flex-col gap-2">
+                            <input 
+                                type="url" 
+                                id="edit-cover-url" 
+                                placeholder="URL da imagem..." 
+                                oninput="updateEditPreviewFromUrl(this.value)"
+                                class="w-full bg-black/60 border border-purple-300/20 focus:border-purple-400 rounded-xl px-3 py-1.5 text-xs text-white outline-none"
+                            >
+                            <label class="flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-xl bg-purple-500/20 hover:bg-purple-500/30 border border-purple-400/30 text-xs font-medium text-purple-100 cursor-pointer">
+                                <i class="ph-bold ph-folder-open"></i>
+                                <span>Enviar Imagem Local</span>
+                                <input type="file" id="edit-cover-file" accept="image/*" class="hidden" onchange="handleEditFileSelect(this)">
+                            </label>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="flex items-center justify-end gap-2.5 mt-2">
+                    <button type="button" onclick="closeEditModal()" class="px-4 py-2 rounded-xl text-xs font-semibold text-purple-200 hover:bg-white/10 cursor-pointer">
+                        Cancelar
+                    </button>
+                    <button type="submit" class="btn-pearl px-5 py-2.5 rounded-xl text-xs font-bold text-white cursor-pointer">
+                        Salvar Alterações
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- API DO YOUTUBE IFRAME -->
+    <script src="https://www.youtube.com/iframe_api"></script>
+
+    <script>
+        /* ==========================================================================
+           ESTADO GLOBAL E DADOS INICIAIS DO LIROUMUSIC
+           ========================================================================== */
+        const STORAGE_KEY = 'liroumusic_library_v1';
+
+        // Músicas de exemplo pré-carregadas para teste imediato
+        const DEFAULT_TRACKS = [
+            {
+                id: 'track-1',
+                title: 'Lofi Hip Hop Radio — Beats to Relax/Study',
+                url: 'https://www.youtube.com/watch?v=jfKfPfyJRdk',
+                platform: 'youtube',
+                youtubeId: 'jfKfPfyJRdk',
+                cover: 'https://images.unsplash.com/photo-1614613535308-eb5fbd3d2c17?auto=format&fit=crop&w=600&q=80'
+            },
+            {
+                id: 'track-2',
+                title: 'Synthwave Night Drive — Neon Purple',
+                url: 'https://www.youtube.com/watch?v=4xDzrJKXOOY',
+                platform: 'youtube',
+                youtubeId: '4xDzrJKXOOY',
+                cover: 'https://images.unsplash.com/photo-1518709268805-4e9042af9f23?auto=format&fit=crop&w=600&q=80'
+            },
+            {
+                id: 'track-3',
+                title: 'Midnight City Vibes (Spotify Link)',
+                url: 'https://open.spotify.com/track/4cOdK2wGLETKBW3PvgPWqT',
+                platform: 'spotify',
+                youtubeId: null,
+                cover: 'https://images.unsplash.com/photo-1470225620780-dba8ba36b745?auto=format&fit=crop&w=600&q=80'
+            },
+            {
+                id: 'track-4',
+                title: 'Deep Bass & Chill (SoundCloud)',
+                url: 'https://soundcloud.com/discover',
+                platform: 'soundcloud',
+                youtubeId: null,
+                cover: 'https://images.unsplash.com/photo-1511671782779-c97d3d27a1d4?auto=format&fit=crop&w=600&q=80'
+            }
+        ];
+
+        let tracks = [];
+        let currentTrackId = null;
+        let isPlaying = false;
+        let isShuffle = false; // false = Na Ordem | true = Aleatório
+        let displayMode = 'image'; // 'image' (só imagem escolhida) | 'video' (vídeo do link)
+        let currentFilter = 'all';
+        let searchQuery = '';
+
+        // Controle de Áudio & YouTube Player
+        let ytPlayer = null;
+        let ytReady = false;
+        let volume = 80;
+        let isMuted = false;
+        let progressInterval = null;
+        let simDuration = 180; // Duração simulada para links externos sem API direta
+        let simCurrentTime = 0;
+
+        // Estado do Menu de Contexto e Edição
+        let contextTargetTrackId = null;
+        let uploadedAddDataUrl = null;
+        let uploadedEditDataUrl = null;
+
+        /* ==========================================================================
+           INICIALIZAÇÃO
+           ========================================================================== */
+        window.addEventListener('DOMContentLoaded', () => {
+            loadLibrary();
+            renderLibrary();
+
+            if (tracks.length > 0) {
+                selectTrack(tracks[0].id, false);
+            }
+
+            setupEventListeners();
+            updateVolumeUI(volume);
+        });
+
+        // Callback obrigatório da API do YouTube
+        function onYouTubeIframeAPIReady() {
+            ytPlayer = new YT.Player('yt-player-target', {
+                height: '100%',
+                width: '100%',
+                videoId: tracks[0]?.youtubeId || 'jfKfPfyJRdk',
+                playerVars: {
+                    autoplay: 0,
+                    controls: 0,
+                    disablekb: 1,
+                    fs: 0,
+                    modestbranding: 1,
+                    rel: 0,
+                    playsinline: 1
+                },
+                events: {
+                    onReady: (event) => {
+                        ytReady = true;
+                        event.target.setVolume(volume);
+                    },
+                    onStateChange: onPlayerStateChange,
+                    onError: () => {
+                        showToast('Não foi possível embutir este vídeo. Exibindo capa.', 'warning');
+                        setDisplayMode('image');
+                    }
+                }
+            });
+        }
+
+        function onPlayerStateChange(event) {
+            if (event.data === YT.PlayerState.PLAYING) {
+                isPlaying = true;
+                updatePlayPauseUI();
+                startProgressTimer();
+            } else if (event.data === YT.PlayerState.PAUSED) {
+                isPlaying = false;
+                updatePlayPauseUI();
+                stopProgressTimer();
+            } else if (event.data === YT.PlayerState.ENDED) {
+                nextTrack();
+            }
+        }
+
+        /* ==========================================================================
+           PERSISTÊNCIA E UTILITÁRIOS DE LINK
+           ========================================================================== */
+        function loadLibrary() {
+            try {
+                const saved = localStorage.getItem(STORAGE_KEY);
+                tracks = saved ? JSON.parse(saved) : [...DEFAULT_TRACKS];
+            } catch (e) {
+                tracks = [...DEFAULT_TRACKS];
+            }
+        }
+
+        function saveLibrary() {
+            try {
+                localStorage.setItem(STORAGE_KEY, JSON.stringify(tracks));
+            } catch (e) {
+                showToast('Aviso: Imagem muito pesada para salvar no navegador.', 'warning');
+            }
+        }
+
+        function detectPlatform(url) {
+            const lower = url.toLowerCase();
+            if (lower.includes('youtube.com') || lower.includes('youtu.be')) return 'youtube';
+            if (lower.includes('spotify.com')) return 'spotify';
+            if (lower.includes('soundcloud.com')) return 'soundcloud';
+            if (lower.includes('tiktok.com')) return 'tiktok';
+            return 'link';
+        }
+
+        function extractYouTubeId(url) {
+            const regExp = /(?:youtube\.com\/(?:[^\/]+\/.+\/|(?:v|e(?:mbed)?|shorts)\/|.*[?&]v=)|youtu\.be\/)([^"&?\/\s]{11})/;
+            const match = url.match(regExp);
+            return match ? match[1] : null;
+        }
+
+        function getPlatformMeta(platform) {
+            switch (platform) {
+                case 'youtube':
+                    return { label: 'YouTube', icon: 'ph-youtube-logo', color: 'text-rose-400 bg-rose-500/15 border-rose-400/25' };
+                case 'spotify':
+                    return { label: 'Spotify', icon: 'ph-spotify-logo', color: 'text-emerald-400 bg-emerald-500/15 border-emerald-400/25' };
+                case 'soundcloud':
+                    return { label: 'SoundCloud', icon: 'ph-soundcloud-logo', color: 'text-orange-400 bg-orange-500/15 border-orange-400/25' };
+                case 'tiktok':
+                    return { label: 'TikTok', icon: 'ph-tiktok-logo', color: 'text-cyan-300 bg-cyan-500/15 border-cyan-400/25' };
+                default:
+                    return { label: 'Link Web', icon: 'ph-link', color: 'text-purple-300 bg-purple-500/15 border-purple-400/25' };
+            }
+        }
+
+        function getFallbackCover(youtubeId) {
+            if (youtubeId) {
+                return `https://img.youtube.com/vi/${youtubeId}/hqdefault.jpg`;
+            }
+            return 'https://images.unsplash.com/photo-1618005182384-a83a8bd57fbe?auto=format&fit=crop&w=600&q=80';
+        }
+
+        /* ==========================================================================
+           RENDERIZAÇÃO DA BIBLIOTECA
+           ========================================================================== */
+        function renderLibrary() {
+            const listEl = document.getElementById('library-list');
+            const emptyEl = document.getElementById('empty-library');
+            const countEl = document.getElementById('library-count');
+
+            const filtered = tracks.filter(t => {
+                const matchesPlatform = currentFilter === 'all' || t.platform === currentFilter;
+                const matchesSearch = t.title.toLowerCase().includes(searchQuery.toLowerCase());
+                return matchesPlatform && matchesSearch;
+            });
+
+            countEl.textContent = filtered.length;
+            listEl.innerHTML = '';
+
+            if (filtered.length === 0) {
+                emptyEl.classList.remove('hidden');
+                return;
+            }
+            emptyEl.classList.add('hidden');
+
+            filtered.forEach((track, idx) => {
+                const isCurrent = track.id === currentTrackId;
+                const meta = getPlatformMeta(track.platform);
+
+                const card = document.createElement('div');
+                card.className = `hud-card rounded-2xl p-3 flex items-center justify-between gap-3 cursor-pointer group ${isCurrent ? 'active-track' : ''}`;
+                
+                // Clique esquerdo toca a música
+                card.addEventListener('click', () => selectTrack(track.id, true));
+
+                // Clique com BOTÃO DIREITO abre menu para editar nome e foto
+                card.addEventListener('contextmenu', (e) => {
+                    e.preventDefault();
+                    openContextMenu(e.clientX, e.clientY, track.id);
+                });
+
+                card.innerHTML = `
+                    <div class="flex items-center gap-3.5 min-w-0 flex-1">
+                        <!-- Miniatura da Capa -->
+                        <div class="relative w-12 h-12 rounded-xl overflow-hidden border border-purple-300/20 shrink-0 bg-black">
+                            <img src="${track.cover}" alt="${escapeHtml(track.title)}" onerror="this.src='https://images.unsplash.com/photo-1618005182384-a83a8bd57fbe?auto=format&fit=crop&w=300&q=80'" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300">
+                            ${isCurrent ? `
+                                <div class="absolute inset-0 bg-purple-950/65 flex items-center justify-center ${isPlaying ? 'eq-playing' : ''}">
+                                    <div class="flex items-end gap-0.5 h-4">
+                                        <span class="w-1 bg-purple-200 rounded-full h-1.5 eq-bar-1"></span>
+                                        <span class="w-1 bg-purple-200 rounded-full h-3 eq-bar-2"></span>
+                                        <span class="w-1 bg-purple-200 rounded-full h-2 eq-bar-3"></span>
+                                    </div>
+                                </div>
+                            ` : `
+                                <div class="absolute inset-0 bg-black/50 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center">
+                                    <i class="ph-fill ph-play text-white text-lg"></i>
+                                </div>
+                            `}
+                        </div>
+
+                        <!-- Nome & Plataforma -->
+                        <div class="min-w-0 flex-1">
+                            <h4 class="text-sm font-semibold ${isCurrent ? 'text-purple-200' : 'text-white'} truncate">
+                                ${escapeHtml(track.title)}
+                            </h4>
+                            <div class="flex items-center gap-2 mt-1">
+                                <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-semibold border ${meta.color}">
+                                    <i class="ph-fill ${meta.icon}"></i>
+                                    ${meta.label}
+                                </span>
+                                ${track.youtubeId ? '<span class="text-[10px] text-purple-300/50">• Vídeo disponível</span>' : ''}
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Botão de Opções (Alternativa ao Botão Direito) -->
+                    <button 
+                        type="button"
+                        title="Editar nome ou foto (ou clique com botão direito)"
+                        class="p-2 rounded-xl text-purple-300/50 hover:text-white hover:bg-purple-500/20 transition-all cursor-pointer shrink-0"
+                        onclick="event.stopPropagation(); openContextMenuFromButton(event, '${track.id}')"
+                    >
+                        <i class="ph-bold ph-dots-three text-lg"></i>
+                    </button>
+                `;
+
+                listEl.appendChild(card);
+            });
+        }
+
+        /* ==========================================================================
+           CONTROLE DE REPRODUÇÃO & MODO VÍDEO VS. IMAGEM
+           ========================================================================== */
+        function selectTrack(trackId, autoPlay = true) {
+            const track = tracks.find(t => t.id === trackId);
+            if (!track) return;
+
+            currentTrackId = track.id;
+            const meta = getPlatformMeta(track.platform);
+
+            // Atualiza UI do Palco e HUD Inferior
+            document.getElementById('stage-title').textContent = track.title;
+            document.getElementById('hud-title').textContent = track.title;
+            document.getElementById('hud-platform').textContent = meta.label;
+            document.getElementById('stage-original-link').href = track.url;
+
+            const badgeEl = document.getElementById('stage-platform-badge');
+            badgeEl.className = `inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-semibold border ${meta.color}`;
+            badgeEl.innerHTML = `<i class="ph-fill ${meta.icon}"></i> ${meta.label}`;
+
+            // Atualiza imagens
+            document.getElementById('stage-cover-img').src = track.cover;
+            document.getElementById('stage-bg-blur').src = track.cover;
+            document.getElementById('hud-thumb').src = track.cover;
+
+            // Reseta barra de tempo
+            simCurrentTime = 0;
+            updateProgressDisplay(0, 0);
+
+            // Carrega no YouTube Player se tiver ID do YouTube
+            if (track.youtubeId && ytReady && ytPlayer) {
+                if (autoPlay) {
+                    ytPlayer.loadVideoById(track.youtubeId);
+                    isPlaying = true;
+                } else {
+                    ytPlayer.cueVideoById(track.youtubeId);
+                    isPlaying = false;
+                }
+            } else {
+                // Pausa YouTube caso estivesse tocando antes
+                if (ytReady && ytPlayer && typeof ytPlayer.pauseVideo === 'function') {
+                    ytPlayer.pauseVideo();
+                }
+                isPlaying = autoPlay;
+                if (autoPlay) {
+                    startProgressTimer();
+                } else {
+                    stopProgressTimer();
+                }
+            }
+
+            applyDisplayMode();
+            updatePlayPauseUI();
+            renderLibrary();
+        }
+
+        function setDisplayMode(mode) {
+            displayMode = mode;
+            applyDisplayMode();
+        }
+
+        function toggleDisplayMode() {
+            setDisplayMode(displayMode === 'image' ? 'video' : 'image');
+        }
+
+        function applyDisplayMode() {
+            const track = tracks.find(t => t.id === currentTrackId);
+            const btnImg = document.getElementById('mode-image-btn');
+            const btnVid = document.getElementById('mode-video-btn');
+            const coverWrapper = document.getElementById('cover-stage-wrapper');
+            const ytWrapper = document.getElementById('youtube-stage-wrapper');
+            const extWrapper = document.getElementById('external-embed-wrapper');
+            const statusPill = document.getElementById('video-status-pill');
+            const statusText = document.getElementById('video-status-text');
+            const modeLabel = document.getElementById('stage-mode-label');
+            const mobileIcon = document.getElementById('mobile-mode-icon');
+
+            // Estilo dos botões do seletor
+            if (displayMode === 'image') {
+                btnImg.className = 'px-3 py-1.5 rounded-lg text-xs font-semibold flex items-center gap-1.5 transition-all cursor-pointer bg-purple-600/40 text-purple-100 border border-purple-400/40 shadow-[0_0_12px_rgba(168,85,247,0.3)]';
+                btnVid.className = 'px-3 py-1.5 rounded-lg text-xs font-semibold flex items-center gap-1.5 transition-all cursor-pointer text-purple-300/60 hover:text-white';
+                mobileIcon.className = 'ph-fill ph-image text-base';
+
+                // Mostra apenas a imagem escolhida
+                coverWrapper.classList.remove('opacity-0', 'pointer-events-none');
+                ytWrapper.classList.add('opacity-0', 'pointer-events-none');
+                extWrapper.classList.add('hidden');
+                extWrapper.innerHTML = '';
+                statusPill.classList.add('hidden');
+                modeLabel.textContent = '• Exibindo Imagem';
+            } else {
+                btnVid.className = 'px-3 py-1.5 rounded-lg text-xs font-semibold flex items-center gap-1.5 transition-all cursor-pointer bg-purple-600/40 text-purple-100 border border-purple-400/40 shadow-[0_0_12px_rgba(168,85,247,0.3)]';
+                btnImg.className = 'px-3 py-1.5 rounded-lg text-xs font-semibold flex items-center gap-1.5 transition-all cursor-pointer text-purple-300/60 hover:text-white';
+                mobileIcon.className = 'ph-fill ph-video-camera text-base';
+
+                if (track && track.youtubeId) {
+                    // Exibe o vídeo do YouTube
+                    coverWrapper.classList.add('opacity-0', 'pointer-events-none');
+                    ytWrapper.classList.remove('opacity-0', 'pointer-events-none');
+                    extWrapper.classList.add('hidden');
+                    statusPill.classList.add('hidden');
+                    modeLabel.textContent = '• Exibindo Vídeo';
+                } else if (track && track.platform === 'spotify') {
+                    // Embed do Spotify se for link de faixa/playlist
+                    const spotifyEmbedUrl = track.url.replace('open.spotify.com/', 'open.spotify.com/embed/');
+                    coverWrapper.classList.add('opacity-0', 'pointer-events-none');
+                    ytWrapper.classList.add('opacity-0', 'pointer-events-none');
+                    extWrapper.classList.remove('hidden');
+                    extWrapper.innerHTML = `<iframe src="${spotifyEmbedUrl}" width="100%" height="100%" frameborder="0" allow="autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture"></iframe>`;
+                    statusPill.classList.add('hidden');
+                    modeLabel.textContent = '• Player Spotify';
+                } else {
+                    // Link sem vídeo direto (ex: TikTok/SoundCloud genérico): mantém imagem e avisa
+                    coverWrapper.classList.remove('opacity-0', 'pointer-events-none');
+                    ytWrapper.classList.add('opacity-0', 'pointer-events-none');
+                    extWrapper.classList.add('hidden');
+                    statusPill.classList.remove('hidden');
+                    statusText.textContent = 'Este link não possui vídeo direto — exibindo capa';
+                    modeLabel.textContent = '• Capa (Sem vídeo embutido)';
+                }
+            }
+        }
+
+        function togglePlay() {
+            const track = tracks.find(t => t.id === currentTrackId);
+            if (!track) return;
+
+            if (track.youtubeId && ytReady && ytPlayer) {
+                if (isPlaying) {
+                    ytPlayer.pauseVideo();
+                } else {
+                    ytPlayer.playVideo();
+                }
+            } else {
+                isPlaying = !isPlaying;
+                if (isPlaying) startProgressTimer();
+                else stopProgressTimer();
+                updatePlayPauseUI();
+                renderLibrary();
+            }
+        }
+
+        function updatePlayPauseUI() {
+            const icon = document.getElementById('play-pause-icon');
+            const visualizer = document.getElementById('stage-visualizer');
+            const artFrame = document.getElementById('stage-art-frame');
+
+            if (isPlaying) {
+                icon.className = 'ph-fill ph-pause text-xl';
+                visualizer.classList.add('eq-playing');
+                artFrame.classList.add('scale-[1.03]', 'border-purple-300/70');
+            } else {
+                icon.className = 'ph-fill ph-play text-xl ml-0.5';
+                visualizer.classList.remove('eq-playing');
+                artFrame.classList.remove('scale-[1.03]', 'border-purple-300/70');
+            }
+            renderLibrary();
+        }
+
+        /* ==========================================================================
+           MODO ALEATÓRIO VS. NA ORDEM, AVANÇAR & VOLTAR
+           ========================================================================== */
+        function togglePlayOrder() {
+            isShuffle = !isShuffle;
+            const btn = document.getElementById('play-order-btn');
+            const icon = document.getElementById('play-order-icon');
+            const label = document.getElementById('play-order-label');
+
+            if (isShuffle) {
+                btn.className = 'flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-semibold bg-purple-500/30 text-purple-100 border border-purple-400/50 shadow-[0_0_12px_rgba(168,85,247,0.3)] transition-all cursor-pointer';
+                icon.className = 'ph-bold ph-shuffle text-base text-purple-200';
+                label.textContent = 'Aleatório';
+                showToast('Modo Aleatório ativado');
+            } else {
+                btn.className = 'flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-semibold bg-white/5 hover:bg-purple-500/20 text-purple-200 border border-purple-300/15 transition-all cursor-pointer';
+                icon.className = 'ph-bold ph-repeat text-base text-purple-300';
+                label.textContent = 'Na Ordem';
+                showToast('Reprodução Sequencial (Na Ordem)');
+            }
+        }
+
+        function nextTrack() {
+            if (tracks.length === 0) return;
+            if (tracks.length === 1) {
+                selectTrack(tracks[0].id, true);
+                return;
+            }
+
+            if (isShuffle) {
+                let randomIndex;
+                const currentIdx = tracks.findIndex(t => t.id === currentTrackId);
+                do {
+                    randomIndex = Math.floor(Math.random() * tracks.length);
+                } while (randomIndex === currentIdx);
+                selectTrack(tracks[randomIndex].id, true);
+            } else {
+                const currentIdx = tracks.findIndex(t => t.id === currentTrackId);
+                const nextIdx = (currentIdx + 1) % tracks.length;
+                selectTrack(tracks[nextIdx].id, true);
+            }
+        }
+
+        function prevTrack() {
+            if (tracks.length === 0) return;
+
+            // Se já passou de 4 segundos, volta ao início da música atual
+            const track = tracks.find(t => t.id === currentTrackId);
+            if (track?.youtubeId && ytReady && ytPlayer && ytPlayer.getCurrentTime() > 4) {
+                ytPlayer.seekTo(0, true);
+                return;
+            } else if (!track?.youtubeId && simCurrentTime > 4) {
+                simCurrentTime = 0;
+                updateProgressDisplay(0, simDuration);
+                return;
+            }
+
+            const currentIdx = tracks.findIndex(t => t.id === currentTrackId);
+            const prevIdx = (currentIdx - 1 + tracks.length) % tracks.length;
+            selectTrack(tracks[prevIdx].id, true);
+        }
+
+        /* ==========================================================================
+           BARRA DE TEMPO (PROGRESSO) E BARRA DE SOM DINÂMICA COM PORCENTAGEM
+           ========================================================================== */
+        function startProgressTimer() {
+            stopProgressTimer();
+            progressInterval = setInterval(() => {
+                const track = tracks.find(t => t.id === currentTrackId);
+                if (!track) return;
+
+                if (track.youtubeId && ytReady && ytPlayer && typeof ytPlayer.getCurrentTime === 'function') {
+                    const cur = ytPlayer.getCurrentTime() || 0;
+                    const dur = ytPlayer.getDuration() || 0;
+                    updateProgressDisplay(cur, dur);
+                } else if (isPlaying) {
+                    simCurrentTime += 0.5;
+                    if (simCurrentTime >= simDuration) {
+                        nextTrack();
+                        return;
+                    }
+                    updateProgressDisplay(simCurrentTime, simDuration);
+                }
+            }, 500);
+        }
+
+        function stopProgressTimer() {
+            if (progressInterval) {
+                clearInterval(progressInterval);
+                progressInterval = null;
+            }
+        }
+
+        function updateProgressDisplay(current, duration) {
+            document.getElementById('current-time').textContent = formatTime(current);
+            document.getElementById('total-duration').textContent = formatTime(duration);
+
+            const percent = duration > 0 ? Math.min(100, (current / duration) * 100) : 0;
+            document.getElementById('progress-fill').style.width = `${percent}%`;
+            document.getElementById('seek-slider').value = percent;
+        }
+
+        function formatTime(sec) {
+            if (!sec || isNaN(sec)) return '00:00';
+            const m = Math.floor(sec / 60);
+            const s = Math.floor(sec % 60);
+            return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+        }
+
+        function handleSeek(percent) {
+            const track = tracks.find(t => t.id === currentTrackId);
+            if (!track) return;
+
+            if (track.youtubeId && ytReady && ytPlayer) {
+                const dur = ytPlayer.getDuration() || 0;
+                const newTime = (percent / 100) * dur;
+                ytPlayer.seekTo(newTime, true);
+                updateProgressDisplay(newTime, dur);
+            } else {
+                simCurrentTime = (percent / 100) * simDuration;
+                updateProgressDisplay(simCurrentTime, simDuration);
+            }
+        }
+
+        // Controle Dinâmico de Volume com Animação e Porcentagem
+        function setVolume(val) {
+            volume = Math.max(0, Math.min(100, Number(val)));
+            isMuted = volume === 0;
+
+            if (ytReady && ytPlayer && typeof ytPlayer.setVolume === 'function') {
+                ytPlayer.unMute();
+                ytPlayer.setVolume(volume);
+            }
+
+            updateVolumeUI(volume);
+        }
+
+        function toggleMute() {
+            if (isMuted || volume === 0) {
+                isMuted = false;
+                const restoreVol = volume === 0 ? 75 : volume;
+                setVolume(restoreVol);
+            } else {
+                isMuted = true;
+                if (ytReady && ytPlayer && typeof ytPlayer.mute === 'function') {
+                    ytPlayer.mute();
+                }
+                updateVolumeUI(0);
+            }
+        }
+
+        function updateVolumeUI(displayVol) {
+            const fill = document.getElementById('volume-fill');
+            const slider = document.getElementById('volume-slider');
+            const percentLabel = document.getElementById('volume-percent');
+            const icon = document.getElementById('volume-icon');
+
+            // Barras animadas que reagem proporcionalmente ao volume
+            const b1 = document.getElementById('vol-bar-1');
+            const b2 = document.getElementById('vol-bar-2');
+            const b3 = document.getElementById('vol-bar-3');
+
+            fill.style.width = `${displayVol}%`;
+            slider.value = displayVol;
+            percentLabel.textContent = `${Math.round(displayVol)}%`;
+
+            // Efeito visual dinâmico nas barras ao lado do ícone de som
+            if (displayVol === 0) {
+                icon.className = 'ph-fill ph-speaker-slash text-xl text-rose-400';
+                b1.style.height = '3px';
+                b2.style.height = '3px';
+                b3.style.height = '3px';
+            } else {
+                icon.className = displayVol < 50 ? 'ph-fill ph-speaker-low text-xl text-purple-200' : 'ph-fill ph-speaker-high text-xl text-purple-200';
+                const factor = displayVol / 100;
+                b1.style.height = `${Math.max(4, Math.round(14 * factor))}px`;
+                b2.style.height = `${Math.max(5, Math.round(18 * factor))}px`;
+                b3.style.height = `${Math.max(4, Math.round(12 * factor))}px`;
+            }
+        }
+
+        /* ==========================================================================
+           MENU DE CONTEXTO (CLIQUE DIREITO: EDITAR NOME E FOTO)
+           ========================================================================== */
+        function openContextMenu(x, y, trackId) {
+            const track = tracks.find(t => t.id === trackId);
+            if (!track) return;
+
+            contextTargetTrackId = trackId;
+            const menu = document.getElementById('context-menu');
+            document.getElementById('ctx-track-name').textContent = track.title;
+
+            menu.classList.remove('hidden');
+
+            // Garante que o menu não saia da tela
+            const menuWidth = 224;
+            const menuHeight = 165;
+            const posX = x + menuWidth > window.innerWidth ? window.innerWidth - menuWidth - 12 : x;
+            const posY = y + menuHeight > window.innerHeight ? window.innerHeight - menuHeight - 12 : y;
+
+            menu.style.left = `${posX}px`;
+            menu.style.top = `${posY}px`;
+        }
+
+        function openContextMenuFromButton(event, trackId) {
+            const rect = event.currentTarget.getBoundingClientRect();
+            openContextMenu(rect.left - 180, rect.bottom + 6, trackId);
+        }
+
+        function openContextMenuForCurrent(event) {
+            if (!currentTrackId) return;
+            const rect = event.currentTarget.getBoundingClientRect();
+            openContextMenu(rect.left - 180, rect.bottom + 6, currentTrackId);
+        }
+
+        function closeContextMenu() {
+            document.getElementById('context-menu').classList.add('hidden');
+        }
+
+        function triggerEditName() {
+            closeContextMenu();
+            openEditModal(contextTargetTrackId, 'name');
+        }
+
+        function triggerEditImage() {
+            closeContextMenu();
+            openEditModal(contextTargetTrackId, 'image');
+        }
+
+        function triggerDeleteTrack() {
+            closeContextMenu();
+            if (!contextTargetTrackId) return;
+
+            const idx = tracks.findIndex(t => t.id === contextTargetTrackId);
+            if (idx === -1) return;
+
+            const wasPlayingCurrent = tracks[idx].id === currentTrackId;
+            tracks.splice(idx, 1);
+            saveLibrary();
+            renderLibrary();
+            showToast('Música removida da biblioteca');
+
+            if (wasPlayingCurrent) {
+                if (tracks.length > 0) {
+                    selectTrack(tracks[0].id, false);
+                } else {
+                    currentTrackId = null;
+                    document.getElementById('stage-title').textContent = 'Biblioteca vazia';
+                    document.getElementById('hud-title').textContent = 'LirouMusic';
+                }
+            }
+        }
+
+        /* ==========================================================================
+           MODAIS: ADICIONAR E EDITAR MÚSICA
+           ========================================================================== */
+        function openAddModal() {
+            uploadedAddDataUrl = null;
+            document.getElementById('add-track-form').reset();
+            document.getElementById('add-file-label').textContent = 'Ou escolher foto do dispositivo';
+            document.getElementById('add-modal').classList.remove('hidden');
+        }
+
+        function closeAddModal() {
+            document.getElementById('add-modal').classList.add('hidden');
+        }
+
+        function handleFileSelect(input, labelId) {
+            const file = input.files[0];
+            if (!file) return;
+
+            const reader = new FileReader();
+            reader.onload = (e) => {
+                uploadedAddDataUrl = e.target.result;
+                document.getElementById(labelId).textContent = `Foto selecionada: ${file.name}`;
+            };
+            reader.readAsDataURL(file);
+        }
+
+        function handleAddTrack(e) {
+            e.preventDefault();
+            const url = document.getElementById('input-url').value.trim();
+            const title = document.getElementById('input-title').value.trim();
+            const coverUrl = document.getElementById('input-cover-url').value.trim();
+
+            if (!url || !title) return;
+
+            const platform = detectPlatform(url);
+            const youtubeId = platform === 'youtube' ? extractYouTubeId(url) : null;
+            const finalCover = uploadedAddDataUrl || coverUrl || getFallbackCover(youtubeId);
+
+            const newTrack = {
+                id: 'track-' + Date.now(),
+                title,
+                url,
+                platform,
+                youtubeId,
+                cover: finalCover
+            };
+
+            tracks.unshift(newTrack);
+            saveLibrary();
+            renderLibrary();
+            closeAddModal();
+            selectTrack(newTrack.id, true);
+            showToast(`"${title}" adicionada ao LirouMusic!`);
+        }
+
+        function openEditModal(trackId, focusType) {
+            const track = tracks.find(t => t.id === trackId);
+            if (!track) return;
+
+            uploadedEditDataUrl = null;
+            document.getElementById('edit-title-input').value = track.title;
+            document.getElementById('edit-cover-url').value = track.cover.startsWith('data:') ? '' : track.cover;
+            document.getElementById('edit-preview-img').src = track.cover;
+            document.getElementById('edit-modal-title').textContent = focusType === 'image' ? 'Alterar Foto / Capa' : 'Editar Nome e Capa';
+
+            document.getElementById('edit-modal').classList.remove('hidden');
+
+            if (focusType === 'name') {
+                setTimeout(() => document.getElementById('edit-title-input').focus(), 60);
+            }
+        }
+
+        function closeEditModal() {
+            document.getElementById('edit-modal').classList.add('hidden');
+        }
+
+        function updateEditPreviewFromUrl(url) {
+            if (url.trim()) {
+                uploadedEditDataUrl = null;
+                document.getElementById('edit-preview-img').src = url.trim();
+            }
+        }
+
+        function handleEditFileSelect(input) {
+            const file = input.files[0];
+            if (!file) return;
+
+            const reader = new FileReader();
+            reader.onload = (e) => {
+                uploadedEditDataUrl = e.target.result;
+                document.getElementById('edit-preview-img').src = uploadedEditDataUrl;
+                document.getElementById('edit-cover-url').value = '';
+            };
+            reader.readAsDataURL(file);
+        }
+
+        function handleSaveEdit(e) {
+            e.preventDefault();
+            const track = tracks.find(t => t.id === contextTargetTrackId);
+            if (!track) return;
+
+            const newTitle = document.getElementById('edit-title-input').value.trim();
+            const newCoverUrl = document.getElementById('edit-cover-url').value.trim();
+
+            if (newTitle) {
+                track.title = newTitle;
+            }
+            if (uploadedEditDataUrl) {
+                track.cover = uploadedEditDataUrl;
+            } else if (newCoverUrl) {
+                track.cover = newCoverUrl;
+            }
+
+            saveLibrary();
+            renderLibrary();
+
+            if (track.id === currentTrackId) {
+                document.getElementById('stage-title').textContent = track.title;
+                document.getElementById('hud-title').textContent = track.title;
+                document.getElementById('stage-cover-img').src = track.cover;
+                document.getElementById('stage-bg-blur').src = track.cover;
+                document.getElementById('hud-thumb').src = track.cover;
+            }
+
+            closeEditModal();
+            showToast('Alterações salvas com sucesso!');
+        }
+
+        /* ==========================================================================
+           FILTROS, EVENTOS E NOTIFICAÇÕES
+           ========================================================================== */
+        function filterPlatform(platform) {
+            currentFilter = platform;
+            document.querySelectorAll('.filter-chip').forEach(btn => {
+                if (btn.dataset.filter === platform) {
+                    btn.className = 'filter-chip active px-3 py-1 rounded-lg text-xs font-medium bg-purple-500/30 text-white border border-purple-400/40 cursor-pointer transition-all';
+                } else {
+                    btn.className = 'filter-chip px-3 py-1 rounded-lg text-xs font-medium bg-white/5 text-purple-200/70 hover:text-white border border-transparent cursor-pointer transition-all';
+                }
+            });
+            renderLibrary();
+        }
+
+        function setupEventListeners() {
+            // Busca em tempo real
+            document.getElementById('search-input').addEventListener('input', (e) => {
+                searchQuery = e.target.value;
+                renderLibrary();
+            });
+
+            // Barra de progresso (arrastar ou clicar)
+            document.getElementById('seek-slider').addEventListener('input', (e) => {
+                handleSeek(parseFloat(e.target.value));
+            });
+
+            // Barra de volume dinâmica
+            document.getElementById('volume-slider').addEventListener('input', (e) => {
+                setVolume(e.target.value);
+            });
+
+            // Fecha menu de contexto ao clicar fora
+            document.addEventListener('click', (e) => {
+                if (!e.target.closest('#context-menu')) {
+                    closeContextMenu();
+                }
+            });
+
+            // Atalho de teclado Espaço para Play/Pause
+            document.addEventListener('keydown', (e) => {
+                if (e.code === 'Space' && !['INPUT', 'TEXTAREA'].includes(document.activeElement.tagName)) {
+                    e.preventDefault();
+                    togglePlay();
+                }
+            });
+        }
+
+        function showToast(message, type = 'info') {
+            const container = document.getElementById('toast-container');
+            const toast = document.createElement('div');
+            toast.className = 'hud-panel px-4 py-2.5 rounded-xl border border-purple-300/30 text-xs font-medium text-purple-100 shadow-lg flex items-center gap-2 context-menu-anim';
+            toast.innerHTML = `
+                <i class="ph-fill ${type === 'warning' ? 'ph-warning text-amber-300' : 'ph-sparkle text-purple-300'} text-base"></i>
+                <span>${escapeHtml(message)}</span>
+            `;
+            container.appendChild(toast);
+            setTimeout(() => {
+                toast.style.opacity = '0';
+                toast.style.transition = 'opacity 0.3s ease';
+                setTimeout(() => toast.remove(), 300);
+            }, 3000);
+        }
+
+        function escapeHtml(str) {
+            const div = document.createElement('div');
+            div.textContent = str;
+            return div.innerHTML;
+        }
+    </script>
+</body>
+</html>
