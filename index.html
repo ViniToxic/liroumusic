@@ -633,6 +633,15 @@
                     <button type="button" onclick="nextTrack()" title="Próxima" class="p-1.5 rounded-full text-purple-100 hover:text-white hover:bg-white/10 cursor-pointer">
                         <svg class="w-5 h-5" fill="currentColor" viewBox="0 0 24 24"><path d="M6 18l8.5-6L6 6v12zM16 6v12h2V6h-2z"/></svg>
                     </button>
+                    <button id="repeatBtn" type="button" onclick="toggleRepeatTrack()" title="Repetir Música Atual"
+                        class="p-1.5 rounded-full text-purple-200/70 hover:text-white hover:bg-white/10 border border-transparent cursor-pointer transition">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M17 1l4 4-4 4"/>
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M3 11V9a4 4 0 014-4h14"/>
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M7 23l-4-4 4-4"/>
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M21 13v2a4 4 0 01-4 4H3"/>
+                        </svg>
+                    </button>
                 </div>
 
                 <!-- Barra de Tempo -->
@@ -951,6 +960,7 @@
         let currentTrackId = null;
         let isPlaying = false;
         let isShuffle = false;
+        let isRepeatTrack = false;
         let displayMode = 'cover';
         let activeFilter = 'all';
         let volume = 80;
@@ -1263,6 +1273,7 @@
                     tracks,
                     volume,
                     isShuffle,
+                    isRepeatTrack,
                     premiumAccounts
                 }));
             } catch (e) {
@@ -1278,6 +1289,7 @@
                 tracks = Array.isArray(data.tracks) ? data.tracks : [];
                 if (typeof data.volume === 'number') volume = data.volume;
                 isShuffle = !!data.isShuffle;
+                isRepeatTrack = !!data.isRepeatTrack;
                 if (data.premiumAccounts) premiumAccounts = data.premiumAccounts;
             } catch (e) {
                 tracks = [];
@@ -1428,7 +1440,14 @@
                             isPlaying = false;
                             updatePlayUI();
                         } else if (e.data === YT.PlayerState.ENDED) {
-                            nextTrack();
+                            if (isRepeatTrack && ytPlayer && typeof ytPlayer.seekTo === 'function') {
+                                ytPlayer.seekTo(0, true);
+                                if (typeof ytPlayer.playVideo === 'function') ytPlayer.playVideo();
+                                isPlaying = true;
+                                updatePlayUI();
+                            } else {
+                                nextTrack();
+                            }
                         }
                     },
                     onError: (e) => {
@@ -1630,7 +1649,7 @@
                 app: 'LirouMusic',
                 version: 3,
                 exportedAt: new Date().toISOString(),
-                preferences: { volume, isShuffle, premiumAccounts, themeConfig },
+                preferences: { volume, isShuffle, isRepeatTrack, premiumAccounts, themeConfig },
                 tracks: linkTracks
             };
 
@@ -1687,6 +1706,10 @@
                         if (typeof parsed.preferences.isShuffle === 'boolean') {
                             isShuffle = parsed.preferences.isShuffle;
                             updateShuffleUI();
+                        }
+                        if (typeof parsed.preferences.isRepeatTrack === 'boolean') {
+                            isRepeatTrack = parsed.preferences.isRepeatTrack;
+                            updateRepeatUI();
                         }
                         if (parsed.preferences.themeConfig && parsed.preferences.themeConfig.bg && parsed.preferences.themeConfig.pearl) {
                             themeConfig = {
@@ -1869,6 +1892,25 @@
             document.getElementById('shuffleLabel').textContent = isShuffle ? 'Aleatório' : 'Na Ordem';
         }
 
+        function toggleRepeatTrack() {
+            isRepeatTrack = !isRepeatTrack;
+            updateRepeatUI();
+            saveState();
+            showToast(isRepeatTrack ? 'Repetição da música atual ativada.' : 'Repetição da música atual desativada.');
+        }
+
+        function updateRepeatUI() {
+            const btn = document.getElementById('repeatBtn');
+            if (!btn) return;
+            if (isRepeatTrack) {
+                btn.className = 'p-1.5 rounded-full text-white dynamic-accent-badge border cursor-pointer transition';
+                btn.style.boxShadow = '0 0 14px rgba(var(--pearl-r), var(--pearl-g), var(--pearl-b), 0.65)';
+            } else {
+                btn.className = 'p-1.5 rounded-full text-purple-200/70 hover:text-white hover:bg-white/10 border border-transparent cursor-pointer transition';
+                btn.style.boxShadow = 'none';
+            }
+        }
+
         function nextTrack() {
             if (!tracks.length) return;
             const idx = tracks.findIndex(t => t.id === currentTrackId);
@@ -1889,7 +1931,16 @@
         localPlayer.addEventListener('loadedmetadata', syncAudioVolume);
         localPlayer.addEventListener('play', () => { syncAudioVolume(); isPlaying = true; updatePlayUI(); });
         localPlayer.addEventListener('pause', () => { isPlaying = false; updatePlayUI(); });
-        localPlayer.addEventListener('ended', nextTrack);
+        localPlayer.addEventListener('ended', () => {
+            if (isRepeatTrack) {
+                localPlayer.currentTime = 0;
+                localPlayer.play().catch(() => {});
+                isPlaying = true;
+                updatePlayUI();
+            } else {
+                nextTrack();
+            }
+        });
 
         function startTimer() {
             clearInterval(progressTimer);
@@ -2121,6 +2172,7 @@
             await initDB();
             loadState();
             updateShuffleUI();
+            updateRepeatUI();
             updatePremiumUI();
             syncAudioVolume();
             renderLibrary();
